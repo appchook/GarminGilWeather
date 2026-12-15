@@ -170,6 +170,82 @@ module WeatherData {
         return result;
     }
 
+    // 0-4 rain level for the bar graphs. Hourly thresholds follow common rain-rate classes
+    // (light < 2.5mm/h, heavy >= 7.6mm/h); daily thresholds are for 24-hour totals.
+    function rainLevel(mm, daily as Boolean) as Number {
+        if (!isNumeric(mm)) {
+            return 0;
+        }
+        var limits = daily ? [0.2, 2.5, 10.0, 25.0] : [0.1, 1.0, 2.5, 7.6];
+        var level = 0;
+        for (var i = 0; i < limits.size(); i += 1) {
+            if (mm >= limits[i]) {
+                level = i + 1;
+            }
+        }
+        return level;
+    }
+
+    // 1 light (< 20 km/h, up to a gentle breeze), 2 medium (< 39 km/h), 3 strong; 0 if unknown.
+    function windLevel(kmh) as Number {
+        if (!isNumeric(kmh)) {
+            return 0;
+        }
+        return kmh < 20 ? 1 : (kmh < 39 ? 2 : 3);
+    }
+
+    // Minimum and maximum temperature and precipitation chance over the hour intervals that
+    // overlap the next "span" seconds, plus the condition expected at the end of that span.
+    function outlook(forecast, now as Number, span as Number) as Dictionary? {
+        var hours = entries(forecast, "hours");
+        var current = forecast instanceof Lang.Dictionary ? forecast["current"] : null;
+        var end = now + span;
+        var temps = [];
+        var chances = [];
+        var later = null;
+        if (current instanceof Lang.Dictionary && isNumeric(current["temperature"])) {
+            temps.add(current["temperature"]);
+        }
+        for (var i = 0; i < hours.size(); i += 1) {
+            var hour = hours[i];
+            if (!(hour instanceof Lang.Dictionary) || !(hour["time"] instanceof Lang.Number)) {
+                continue;
+            }
+            var start = hour["time"];
+            if (start + 3600 <= now || start >= end) {
+                continue;
+            }
+            if (isNumeric(hour["temperature"])) {
+                temps.add(hour["temperature"]);
+            }
+            if (isNumeric(hour["probability"])) {
+                chances.add(hour["probability"]);
+            }
+            later = hour;
+        }
+        if (temps.size() == 0 && chances.size() == 0) {
+            return null;
+        }
+        return {
+            "minTemp" => extreme(temps, false),
+            "maxTemp" => extreme(temps, true),
+            "minChance" => extreme(chances, false),
+            "maxChance" => extreme(chances, true),
+            "laterCondition" => later == null ? null : later["condition"],
+            "laterIsDay" => later == null ? null : later["isDay"]
+        };
+    }
+
+    function extreme(values as Array, highest as Boolean) {
+        var result = null;
+        for (var i = 0; i < values.size(); i += 1) {
+            if (result == null || (highest ? values[i] > result : values[i] < result)) {
+                result = values[i];
+            }
+        }
+        return result;
+    }
+
     function payloadValue(value, decimals as Number) as String {
         if (value instanceof Lang.Number || value instanceof Lang.Long) {
             return value.toString();

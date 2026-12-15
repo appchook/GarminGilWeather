@@ -144,7 +144,7 @@ class WeatherView extends WatchUi.View {
         var hour = WeatherData.currentHour(forecast, now);
         var today = WeatherData.todayEntry(forecast, now);
 
-        var uvY = statusY(dc) - tiny;
+        var uvY = statusY(dc) - small;
         var lowY = uvY - small;
         var lineY = lowY - 2;
         var highY = lineY - small;
@@ -164,7 +164,8 @@ class WeatherView extends WatchUi.View {
         text(dc, w / 2, lineY + 2, Graphics.FONT_SMALL,
             Format.temperature(today == null ? null : today["low"]), Graphics.COLOR_WHITE);
 
-        // Precipitation chance and rain amount for the current hour, wind on the right.
+        // Precipitation chance and rain amount for the current hour on the left; wind speed with
+        // a strength meter on the right.
         var sideY = lineY - small * 0.55;
         Icons.drop(dc, w * 0.22, sideY - small * 0.2, w * 0.065);
         text(dc, w * 0.22, sideY, Graphics.FONT_SMALL,
@@ -172,18 +173,25 @@ class WeatherView extends WatchUi.View {
         text(dc, w * 0.22, sideY + small * 0.95, Graphics.FONT_XTINY,
             Format.rain(hour == null ? null : hour["rain"]), Graphics.COLOR_LT_GRAY);
         Icons.arrow(dc, w * 0.78, sideY - small * 0.2, w * 0.065, current["windDirection"]);
-        text(dc, w * 0.78, sideY, Graphics.FONT_SMALL,
-            Format.compass(current["windDirection"]) + " " + Format.windSpeed(current["windSpeed"]),
+        text(dc, w * 0.78, sideY, Graphics.FONT_SMALL, Format.windSpeed(current["windSpeed"]),
             Graphics.COLOR_WHITE);
+        Icons.windMeter(dc, w * 0.78, sideY + small * 1.15, w * 0.12,
+            WeatherData.windLevel(current["windSpeed"]));
 
-        text(dc, w / 2, uvY, Graphics.FONT_XTINY, "UV " + Format.uv(hour == null ? null : hour["uv"]),
-            Graphics.COLOR_LT_GRAY);
+        // UV with a sun symbol, at the same size as the other metrics.
+        var uvText = Format.uv(hour == null ? null : hour["uv"]);
+        var uvWidth = dc.getTextWidthInPixels(uvText, Graphics.FONT_SMALL);
+        var sunRadius = small * 0.38;
+        var groupLeft = w / 2 - (sunRadius * 2.4 + uvWidth) / 2;
+        Icons.celestial(dc, true, groupLeft + sunRadius, uvY + small * 0.55, sunRadius);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(groupLeft + sunRadius * 2.4, uvY, Graphics.FONT_SMALL, uvText, Graphics.TEXT_JUSTIFY_LEFT);
         drawStatus(dc, now);
     }
 
-    // Bottom text line, kept inside the round screen.
+    // Bottom text line, low on the round screen.
     private function statusY(dc as Graphics.Dc) as Number {
-        return (_height * 0.9 - dc.getFontHeight(Graphics.FONT_XTINY)).toNumber();
+        return (_height * 0.955 - dc.getFontHeight(Graphics.FONT_XTINY)).toNumber();
     }
 
     private function drawTemperature(dc as Graphics.Dc, x as Numeric, y as Numeric, value as String) as Void {
@@ -250,9 +258,9 @@ class WeatherView extends WatchUi.View {
             if (now - updated > 3600) {
                 color = Graphics.COLOR_ORANGE;
             }
-            var age = (status == null ? "Updated " : "") + Format.age(now - updated);
-            var combined = status == null ? age : status + " - " + age;
-            status = dc.getTextWidthInPixels(combined, Graphics.FONT_XTINY) <= _width * 0.62 ? combined
+            var age = Format.age(now - updated);
+            var combined = status == null ? age : status + ", " + age;
+            status = dc.getTextWidthInPixels(combined, Graphics.FONT_XTINY) <= _width * 0.5 ? combined
                 : (status == null ? age : status);
         }
         if (status != null) {
@@ -263,73 +271,106 @@ class WeatherView extends WatchUi.View {
     private function drawHourly(dc as Graphics.Dc, now as Number, index as Number) as Void {
         var w = _width;
         var h = _height;
-        text(dc, w / 2, h * 0.06, Graphics.FONT_SMALL, "Hourly", Graphics.COLOR_WHITE);
+        text(dc, w / 2, h * 0.035, Graphics.FONT_SMALL, "Hourly", Graphics.COLOR_WHITE);
         var hours = WeatherData.upcomingHours(forecast(), now);
         if (hours.size() == 0) {
             text(dc, w / 2, h * 0.45, Graphics.FONT_SMALL, "No hourly data", Graphics.COLOR_WHITE);
             return;
         }
-        var left = w * 0.1;
-        var column = w * 0.2;
+        var count = 0;
+        var bottom = 0;
         for (var i = 0; i < HOURS_PER_PAGE; i += 1) {
             var entryIndex = index * HOURS_PER_PAGE + i;
             if (entryIndex >= hours.size()) {
                 break;
             }
             var entry = hours[entryIndex];
-            var x = left + column * (i + 0.5);
-            if (i > 0) {
-                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-                dc.drawLine(left + column * i, h * 0.2, left + column * i, h * 0.77);
-            }
-            text(dc, x, h * 0.2, Graphics.FONT_SMALL, Format.hour(entry["time"]), Graphics.COLOR_WHITE);
-            Icons.weather(dc, entry["condition"], entry["isDay"], x, h * 0.35, w * 0.14);
-            text(dc, x, h * 0.42, Graphics.FONT_MEDIUM, Format.temperature(entry["temperature"]) + "°",
+            var x = columnX(i);
+            var y = drawColumnTop(dc, x, Format.hour(entry["time"]), entry["condition"], entry["isDay"]);
+            text(dc, x, y, Graphics.FONT_MEDIUM, Format.temperature(entry["temperature"]) + "°",
                 Graphics.COLOR_WHITE);
-            text(dc, x, h * 0.53, Graphics.FONT_XTINY,
-                Format.windSpeed(entry["windSpeed"]) + " " + Format.compass(entry["windDirection"]),
-                Graphics.COLOR_WHITE);
-            text(dc, x, h * 0.6, Graphics.FONT_TINY, Format.percent(entry["probability"]), Icons.WATER);
-            text(dc, x, h * 0.68, Graphics.FONT_XTINY, Format.rainAmount(entry["rain"]), Graphics.COLOR_LT_GRAY);
+            y += dc.getFontHeight(Graphics.FONT_MEDIUM);
+
+            // Wind: arrow and speed, with the strength meter underneath.
+            var tiny = dc.getFontHeight(Graphics.FONT_XTINY);
+            var speed = Format.windSpeed(entry["windSpeed"]);
+            var arrowSize = tiny * 0.55;
+            var groupWidth = arrowSize + 3 + dc.getTextWidthInPixels(speed, Graphics.FONT_XTINY);
+            Icons.arrow(dc, x - groupWidth / 2 + arrowSize / 2, y + tiny * 0.52, arrowSize, entry["windDirection"]);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x - groupWidth / 2 + arrowSize + 3, y, Graphics.FONT_XTINY, speed, Graphics.TEXT_JUSTIFY_LEFT);
+            y += tiny;
+            Icons.windMeter(dc, x, y, w * 0.11, WeatherData.windLevel(entry["windSpeed"]));
+            y += w * 0.025;
+
+            bottom = drawRain(dc, x, y, entry["probability"], entry["rain"], false);
+            count += 1;
         }
-        text(dc, w / 2, h * 0.78, Graphics.FONT_XTINY, "Rain (" + Format.rainUnit() + ")",
-            Graphics.COLOR_LT_GRAY);
+        drawDividers(dc, count, bottom);
         drawProgress(dc, index, hourPageCount());
     }
 
     private function drawDaily(dc as Graphics.Dc, now as Number) as Void {
         var w = _width;
         var h = _height;
-        text(dc, w / 2, h * 0.06, Graphics.FONT_SMALL, "Daily", Graphics.COLOR_WHITE);
+        text(dc, w / 2, h * 0.035, Graphics.FONT_SMALL, "Daily", Graphics.COLOR_WHITE);
         var days = WeatherData.upcomingDays(forecast(), now, DAYS);
         if (days.size() == 0) {
             text(dc, w / 2, h * 0.45, Graphics.FONT_SMALL, "No daily data", Graphics.COLOR_WHITE);
             return;
         }
-        var left = w * 0.1;
         var column = w * 0.2;
+        var bottom = 0;
         for (var i = 0; i < days.size(); i += 1) {
             var entry = days[i];
-            var x = left + column * (i + 0.5);
-            if (i > 0) {
-                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-                dc.drawLine(left + column * i, h * 0.2, left + column * i, h * 0.77);
-            }
-            text(dc, x, h * 0.2, Graphics.FONT_SMALL, Format.weekday(entry["time"]), Graphics.COLOR_WHITE);
-            Icons.weather(dc, entry["condition"], 1, x, h * 0.35, w * 0.14);
-            text(dc, x, h * 0.42, Graphics.FONT_MEDIUM, Format.temperature(entry["high"]) + "°",
-                Graphics.COLOR_WHITE);
+            var x = columnX(i);
+            var y = drawColumnTop(dc, x, Format.weekday(entry["time"]), entry["condition"], 1);
+            var medium = dc.getFontHeight(Graphics.FONT_MEDIUM);
+            text(dc, x, y, Graphics.FONT_MEDIUM, Format.temperature(entry["high"]) + "°", Graphics.COLOR_WHITE);
+            y += medium;
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
-            dc.drawLine(x - column * 0.35, h * 0.535, x + column * 0.35, h * 0.535);
+            dc.drawLine(x - column * 0.35, y, x + column * 0.35, y);
             dc.setPenWidth(1);
-            text(dc, x, h * 0.54, Graphics.FONT_MEDIUM, Format.temperature(entry["low"]) + "°",
-                Graphics.COLOR_WHITE);
-            text(dc, x, h * 0.66, Graphics.FONT_TINY, Format.percent(entry["probability"]), Icons.WATER);
-            text(dc, x, h * 0.74, Graphics.FONT_XTINY, Format.rainAmount(entry["rain"]), Graphics.COLOR_LT_GRAY);
+            text(dc, x, y + 1, Graphics.FONT_MEDIUM, Format.temperature(entry["low"]) + "°", Graphics.COLOR_WHITE);
+            y += medium;
+            bottom = drawRain(dc, x, y, entry["probability"], entry["rain"], true);
         }
-        text(dc, w / 2, h * 0.82, Graphics.FONT_XTINY, "Rain (" + Format.rainUnit() + ")",
-            Graphics.COLOR_LT_GRAY);
+        drawDividers(dc, days.size(), bottom);
+    }
+
+    private function columnX(index as Number) as Float {
+        return _width * (0.2 + 0.2 * index);
+    }
+
+    // Draws the column label and weather icon; returns the y where the values start.
+    private function drawColumnTop(dc as Graphics.Dc, x as Numeric, label as String, condition, isDay) as Float {
+        var y = _height * 0.135;
+        text(dc, x, y, Graphics.FONT_SMALL, label, Graphics.COLOR_WHITE);
+        y += dc.getFontHeight(Graphics.FONT_SMALL) + _height * 0.015;
+        var size = _width * 0.14;
+        Icons.weather(dc, condition, isDay, x, y + size * 0.4, size);
+        return y + size * 0.72;
+    }
+
+    // Precipitation chance and rain amount at the same size, then the rain-level bar.
+    // Returns the bottom of the bar.
+    private function drawRain(dc as Graphics.Dc, x as Numeric, y as Numeric, chance, rain, daily as Boolean) as Float {
+        var tinyHeight = dc.getFontHeight(Graphics.FONT_TINY);
+        text(dc, x, y, Graphics.FONT_TINY, Format.percent(chance), Icons.WATER);
+        y += tinyHeight * 0.9;
+        text(dc, x, y, Graphics.FONT_TINY, Format.rainAmount(rain), Graphics.COLOR_WHITE);
+        y += tinyHeight;
+        Icons.rainBar(dc, x, y, _width * 0.13, WeatherData.rainLevel(rain, daily));
+        return y + _width * 0.02;
+    }
+
+    private function drawDividers(dc as Graphics.Dc, count as Number, bottom as Numeric) as Void {
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        for (var i = 1; i < count; i += 1) {
+            var x = _width * (0.1 + 0.2 * i);
+            dc.drawLine(x, _height * 0.135, x, bottom);
+        }
     }
 
     private function drawProgress(dc as Graphics.Dc, index as Number, count as Number) as Void {

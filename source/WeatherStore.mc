@@ -78,15 +78,18 @@ module WeatherStore {
             value = WeatherData.UNAVAILABLE_PAYLOAD;
         }
         var isDay = null;
-        var city = null;
+        var outlook = null;
         if (snapshot instanceof Lang.Dictionary) {
-            city = snapshot["city"];
             var forecast = snapshot["forecast"];
             if (forecast instanceof Lang.Dictionary && forecast["current"] instanceof Lang.Dictionary) {
                 isDay = forecast["current"]["isDay"];
             }
+            if (snapshot["updated"] instanceof Lang.Number) {
+                outlook = WeatherData.outlook(forecast, snapshot["updated"], 6 * 3600);
+            }
         }
-        Storage.setValue(SUMMARY_KEY, { "value" => value, "city" => city, "isDay" => isDay });
+        // The glance reads only this small summary to stay within its memory limit.
+        Storage.setValue(SUMMARY_KEY, { "value" => value, "isDay" => isDay, "outlook" => outlook });
         if (Toybox has :Complications) {
             try {
                 Complications.updateComplication(0, { :value => value });

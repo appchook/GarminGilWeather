@@ -43,9 +43,7 @@ class WeatherController {
     }
 
     function start() as Void {
-        if (WeatherStore.getDictionary(WeatherStore.SUMMARY_KEY) == null) {
-            WeatherStore.publish(snapshot);
-        }
+        WeatherStore.publish(snapshot);
         var location = WeatherStore.getLocation();
         var now = Time.now().value();
         if (location == null || !(location["time"] instanceof Lang.Number)

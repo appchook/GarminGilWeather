@@ -12,6 +12,9 @@ module Icons {
     const WATER = 0x3DA5FF;
     const BOLT = 0xFFD21F;
     const SATELLITE = 0x9FD4FF;
+    const WIND_LIGHT = 0x5CD65C;
+    const WIND_MEDIUM = 0xFFB020;
+    const WIND_STRONG = 0xFF4D4D;
 
     const CLEAR = 0;
     const PARTLY = 1;
@@ -158,6 +161,30 @@ module Icons {
         dc.setColor(WATER, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y + size * 0.15, size * 0.3);
         dc.fillPolygon([[x, y - size * 0.45], [x - size * 0.27, y + size * 0.08], [x + size * 0.27, y + size * 0.08]]);
+    }
+
+    // Three segments showing light / medium / strong wind, filled up to the level.
+    function windMeter(dc as Graphics.Dc, x as Numeric, y as Numeric, width as Numeric, level as Number) as Void {
+        var colors = [WIND_LIGHT, WIND_MEDIUM, WIND_STRONG];
+        var gap = maximum(2, width * 0.06);
+        var segment = (width - gap * 2) / 3.0;
+        var height = maximum(4, width * 0.12);
+        for (var i = 0; i < 3; i += 1) {
+            dc.setColor(i < level ? colors[level - 1] : Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x - width / 2 + i * (segment + gap), y, segment, height);
+        }
+    }
+
+    // Bar filled in quarters for rain levels 0-4.
+    function rainBar(dc as Graphics.Dc, x as Numeric, y as Numeric, width as Numeric, level as Number) as Void {
+        var height = maximum(5, width * 0.14);
+        var left = x - width / 2;
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(left, y, width, height, height / 2);
+        if (level > 0) {
+            dc.setColor(WATER, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(left, y, width * level / 4.0, height, height / 2);
+        }
     }
 
     // Points where the wind blows to; Open-Meteo gives the direction it comes from.

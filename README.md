@@ -31,6 +31,10 @@ Up/Down or vertical swipes move between pages. Times follow the watch's time zon
 
 An hourly column labelled *9* shows the 9:00 temperature, condition and wind, plus rain amount and chance for 9:00–10:00.
 
+Wind meters show 1–3 segments for light (under 20 km/h), medium (under 39 km/h) and strong wind. Rain bars fill in quarters. Hourly thresholds are 0.1, 1, 2.5 and 7.6 mm; daily thresholds are 0.2, 2.5, 10 and 25 mm.
+
+The glance shows the current condition with the lowest temperature and precipitation chance over the next six hours. It then shows the condition expected in six hours, with the highest temperature and chance over that period.
+
 ## Watch-face complication
 
 The app publishes one public complication. Its `longLabel` is **`Gil Weather data`**, and it uses complication resource ID `0`. The value is an ASCII string:

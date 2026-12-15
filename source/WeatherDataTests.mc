@@ -104,6 +104,43 @@ function rejectsUnknownPayloadVersion(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function rainAndWindLevels(logger as Test.Logger) as Boolean {
+    Test.assertEqual(WeatherData.rainLevel(null, false), 0);
+    Test.assertEqual(WeatherData.rainLevel(0.0, false), 0);
+    Test.assertEqual(WeatherData.rainLevel(0.3, false), 1);
+    Test.assertEqual(WeatherData.rainLevel(2.5, false), 3);
+    Test.assertEqual(WeatherData.rainLevel(12.0, false), 4);
+    Test.assertEqual(WeatherData.rainLevel(2.5, true), 2);
+    Test.assertEqual(WeatherData.windLevel(null), 0);
+    Test.assertEqual(WeatherData.windLevel(9), 1);
+    Test.assertEqual(WeatherData.windLevel(25.0), 2);
+    Test.assertEqual(WeatherData.windLevel(45), 3);
+    return true;
+}
+
+(:test)
+function outlookCoversNextSixHours(logger as Test.Logger) as Boolean {
+    var fixture = forecastFixture();
+    var temps = [];
+    var codes = [];
+    for (var i = 0; i < 27; i += 1) {
+        temps.add(10.0 + i);
+        codes.add(i == 6 ? 61 : 3);
+    }
+    fixture["hourly"]["temperature_2m"] = temps;
+    fixture["hourly"]["weather_code"] = codes;
+    var forecast = WeatherData.selectForecast(fixture, 1800);
+    // Intervals starting at 0:00..6:00 overlap 0:30..6:30; current temperature is 12.5.
+    var outlook = WeatherData.outlook(forecast, 1800, 6 * 3600);
+    Test.assertEqual(outlook["minTemp"], 10.0);
+    Test.assertEqual(outlook["maxTemp"], 16.0);
+    Test.assertEqual(outlook["minChance"], 0);
+    Test.assertEqual(outlook["maxChance"], 40);
+    Test.assertEqual(outlook["laterCondition"], 61);
+    return true;
+}
+
+(:test)
 function mapsWeatherCodes(logger as Test.Logger) as Boolean {
     Test.assertEqual(Icons.kind(0), Icons.CLEAR);
     Test.assertEqual(Icons.kind(2), Icons.PARTLY);
