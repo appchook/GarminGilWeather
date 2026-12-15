@@ -1,0 +1,12 @@
+<resources>
+    <string id="AppName">Gil Weather</string>
+    <string id="WeatherLabel">Gil Weather data</string>
+    <string id="WeatherShort">Wx</string>
+    <bitmap id="LauncherIcon" filename="weather.svg"/>
+    <bitmap id="ComplicationIcon" filename="weather.svg"/>
+    <complications>
+        <complication id="0" access="public" longLabel="@Strings.WeatherLabel" shortLabel="@Strings.WeatherShort" icon="@Drawables.ComplicationIcon" glancePreview="true">
+            <faceIt defaultText="@Strings.WeatherLabel"/>
+        </complication>
+    </complications>
+</resources>
