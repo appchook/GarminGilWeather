@@ -77,7 +77,7 @@ module WeatherData {
                 "windDirection" => fieldValue(hourly, "wind_direction_10m", j),
                 "uv" => fieldValue(hourly, "uv_index", j),
                 "probability" => fieldValue(hourly, "precipitation_probability", j + 1),
-                "rain" => fieldValue(hourly, "rain", j + 1)
+                "rain" => fieldValue(hourly, "precipitation", j + 1)
             });
         }
 
@@ -92,7 +92,7 @@ module WeatherData {
                 "high" => fieldValue(daily, "temperature_2m_max", k),
                 "low" => fieldValue(daily, "temperature_2m_min", k),
                 "probability" => fieldValue(daily, "precipitation_probability_max", k),
-                "rain" => fieldValue(daily, "rain_sum", k)
+                "rain" => fieldValue(daily, "precipitation_sum", k) 
             });
         }
 
