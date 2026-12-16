@@ -128,6 +128,66 @@ module Icons {
         dc.setPenWidth(1);
     }
 
+    function uvIcon(dc as Graphics.Dc, x as Numeric, y as Numeric, size as Numeric, rayCount as Numeric) as Void {
+
+        var s = size;
+
+        // Sun body (filled triangle)
+        dc.setColor(0xFFC000, Graphics.COLOR_TRANSPARENT);
+
+        dc.fillPolygon([
+            [x,          y],
+            [x + s*0.72, y],
+            [x,          y + s*0.72]
+        ]);
+
+        // Thin outline along the diagonal
+        dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(x, y + s*0.72, x + s*0.72, y);
+
+        // Sun rays
+        dc.setColor(0xFFB900, Graphics.COLOR_TRANSPARENT);
+
+        var rayWidth = s * 0.1;
+        if (rayWidth < 1) {
+            rayWidth = 1;
+        }
+        dc.setPenWidth(rayWidth);
+        
+        var rayLength = s * 0.22;
+        var rayGap = s * 0.04;
+
+        // Distance between ray starting points along the diagonal
+        var spacing = s * 0.13;
+
+        // Center all rays around the middle of the diagonal
+        var firstOffset = -(rayCount - 1) * spacing / 2.0;
+
+        var i = 0;
+        while (i < rayCount) {
+
+            var offset = firstOffset + i * spacing;
+
+            // Position along the diagonal edge
+            var edgeX = x + s * 0.36 + offset;
+            var edgeY = y + s * 0.36 - offset;
+
+            // Start just outside the sun
+            var x1 = edgeX + rayGap;
+            var y1 = edgeY + rayGap;
+
+            dc.drawLine(
+                x1, y1,
+                x1 + rayLength,
+                y1 + rayLength
+            );
+
+            i += 1;
+        }
+
+    }
+
     function celestial(dc as Graphics.Dc, day as Boolean, x as Numeric, y as Numeric, radius as Numeric) as Void {
         if (day) {
             dc.setColor(SUN, Graphics.COLOR_TRANSPARENT);

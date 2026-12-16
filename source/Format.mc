@@ -44,7 +44,7 @@ module Format {
 
     function rain(mm) as String {
         var amount = rainAmount(mm);
-        return amount.equals("--") ? amount : amount + rainUnit();
+        return amount.equals("--") ? amount : amount; // + rainUnit();
     }
 
     function rainAmount(mm) as String {

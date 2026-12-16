@@ -144,11 +144,11 @@ class WeatherView extends WatchUi.View {
         var hour = WeatherData.currentHour(forecast, now);
         var today = WeatherData.todayEntry(forecast, now);
 
-        var uvY = statusY(dc) - small;
+        var uvY = statusY(dc) - (small * 0.5);
         var lowY = uvY - small;
         var lineY = lowY - 2;
         var highY = lineY - small;
-        var feelsY = highY - small;
+        var feelsY = highY - (small * 1.4);
         var mainY = (locationY + tiny + feelsY) / 2;
 
         Icons.weather(dc, current["condition"], current["isDay"], w * 0.26, mainY, w * 0.2);
@@ -156,36 +156,54 @@ class WeatherView extends WatchUi.View {
         text(dc, w / 2, feelsY, Graphics.FONT_SMALL,
             "Feels Like " + Format.temperature(current["apparent"]) + "°", Graphics.COLOR_WHITE);
 
-        text(dc, w / 2, highY, Graphics.FONT_SMALL,
-            Format.temperature(today == null ? null : today["high"]), Graphics.COLOR_WHITE);
-        dc.setPenWidth(2);
-        dc.drawLine(w * 0.44, lineY, w * 0.56, lineY);
-        dc.setPenWidth(1);
-        text(dc, w / 2, lineY + 2, Graphics.FONT_SMALL,
-            Format.temperature(today == null ? null : today["low"]), Graphics.COLOR_WHITE);
+        var curx = w * 0.22; // was: w * 0.22
 
         // Precipitation chance and rain amount for the current hour on the left; wind speed with
         // a strength meter on the right.
-        var sideY = lineY - small * 0.55;
-        Icons.drop(dc, w * 0.22, sideY - small * 0.2, w * 0.065);
-        text(dc, w * 0.22, sideY, Graphics.FONT_SMALL,
-            Format.percent(hour == null ? null : hour["probability"]), Graphics.COLOR_WHITE);
-        text(dc, w * 0.22, sideY + small * 0.95, Graphics.FONT_XTINY,
-            Format.rain(hour == null ? null : hour["rain"]), Graphics.COLOR_LT_GRAY);
-        Icons.arrow(dc, w * 0.78, sideY - small * 0.2, w * 0.065, current["windDirection"]);
-        text(dc, w * 0.78, sideY, Graphics.FONT_SMALL, Format.windSpeed(current["windSpeed"]),
+        var sideY = lineY - small * 0.55;        
+        Icons.drop(dc, curx, sideY - small * 0.35, w * 0.065);
+        /*
+        text(dc, curx, sideY, Graphics.FONT_SMALL,
+            Format.percent(hour == null ? null : hour["probability"]), Icons.WATER);
+        text(dc, curx, sideY + small * 0.80, Graphics.FONT_SMALL,
+            Format.rain(hour == null ? null : hour["rain"]), Graphics.COLOR_WHITE);
+        */
+        drawRain(dc, curx, sideY - small * 0.05, hour["probability"], hour["rain"], false);
+        
+        curx += w * 0.22; // was: w / 2        
+
+        text(dc, curx, highY, Graphics.FONT_SMALL,
+            Format.temperature(today == null ? null : today["high"]), Graphics.COLOR_WHITE);
+        dc.setPenWidth(2);
+        dc.drawLine(curx - (w*0.09), lineY, curx + w * 0.09, lineY);
+        dc.setPenWidth(1);
+        text(dc, curx, lineY + 2, Graphics.FONT_SMALL,
+            Format.temperature(today == null ? null : today["low"]), Graphics.COLOR_WHITE);
+
+        curx += w * 0.22; // was: w * 0.78
+        
+        Icons.arrow(dc, curx, sideY - small * 0.2, w * 0.065, current["windDirection"]);
+        text(dc, curx, sideY, Graphics.FONT_SMALL, Format.windSpeed(current["windSpeed"]),
             Graphics.COLOR_WHITE);
-        Icons.windMeter(dc, w * 0.78, sideY + small * 1.15, w * 0.12,
+        Icons.windMeter(dc, curx, sideY + small * 1.15, w * 0.12,
             WeatherData.windLevel(current["windSpeed"]));
 
+        curx += w * 0.15;
+
         // UV with a sun symbol, at the same size as the other metrics.
+        uvY = sideY - small * 0.55;
+        var uvValue = hour == null ? 0 : hour["uv"];
         var uvText = Format.uv(hour == null ? null : hour["uv"]);
-        var uvWidth = dc.getTextWidthInPixels(uvText, Graphics.FONT_SMALL);
-        var sunRadius = small * 0.38;
-        var groupLeft = w / 2 - (sunRadius * 2.4 + uvWidth) / 2;
-        Icons.celestial(dc, true, groupLeft + sunRadius, uvY + small * 0.55, sunRadius);
+        var rayCount = uvValue * 5 / 10;
+        if (rayCount < 1) {
+            rayCount = 1;
+        }
+        if (rayCount > 5) {
+            rayCount = 5;
+        }
+        Icons.uvIcon(dc, curx, uvY, small * 0.78, rayCount);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(groupLeft + sunRadius * 2.4, uvY, Graphics.FONT_SMALL, uvText, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(curx + small * (0.78/2), uvY + small * 0.78, Graphics.FONT_SMALL, uvText, Graphics.TEXT_JUSTIFY_CENTER);
         drawStatus(dc, now);
     }
 
