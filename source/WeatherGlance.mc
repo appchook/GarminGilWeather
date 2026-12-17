@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// <current icon> min temp / min chance  -6->  <icon in 6 hours> max temp / max chance.
+// <icon> current temp | 6-hour temperature max over min -> 6-hour precipitation chance max over min.
 // Reads only the small cached summary to stay within the glance memory limit.
 (:glance)
 class WeatherGlance extends WatchUi.GlanceView {
@@ -31,64 +31,91 @@ class WeatherGlance extends WatchUi.GlanceView {
 
         // Values older than an hour are shown in orange.
         var stale = Time.now().value() - updated > 3600;
-        var font = Graphics.FONT_TINY;
+        var white = stale ? Graphics.COLOR_ORANGE : Graphics.COLOR_WHITE;
+        var blue = stale ? Graphics.COLOR_ORANGE : Icons.WATER;
+        var current = Format.temperature(fields[4].toFloat()) + "°";
         var minTemp = Format.temperature(outlook["minTemp"]) + "°";
         var maxTemp = Format.temperature(outlook["maxTemp"]) + "°";
         var minChance = Format.percent(outlook["minChance"]);
         var maxChance = Format.percent(outlook["maxChance"]);
-        var icon = height * 0.62;
-        var arrow = width * 0.12;
-        var gap = width * 0.025;
-        var blocks = blockWidth(dc, font, minTemp, minChance) + blockWidth(dc, font, maxTemp, maxChance);
-        if (icon * 2 + arrow + gap * 6 + blocks > width) {
+
+        // The glance canvas extends past the round bezel, so lay out within the visible part.
+        var usable = width * 0.86;
+        var mainFont = Graphics.FONT_SMALL;
+        var font = Graphics.FONT_TINY;
+        if (dc.getFontHeight(font) * 2 > height) {
             font = Graphics.FONT_XTINY;
-            blocks = blockWidth(dc, font, minTemp, minChance) + blockWidth(dc, font, maxTemp, maxChance);
-            icon = minimum(icon, (width - arrow - gap * 6 - blocks) / 2);
+        }
+        var icon = height * 0.55;
+        var gap = width * 0.03;
+        var mainTempWidth = dc.getTextWidthInPixels(current, mainFont);
+
+        //var arrow = width * 0.07;
+        var needed = icon + mainTempWidth + gap * 5.5 + gap
+            + rangeWidth(dc, font, minTemp, maxTemp) + rangeWidth(dc, font, minChance, maxChance);
+        if (needed > usable) {
+            mainFont = Graphics.FONT_TINY;
+            needed = icon + mainTempWidth + gap * 5.5 + gap
+                + rangeWidth(dc, font, minTemp, maxTemp) + rangeWidth(dc, font, minChance, maxChance);
+            if (needed > usable) {
+                gap = maximum(4, gap - (needed - usable) / 5.5);
+            }
         }
 
-        var x = icon / 2;
-        Icons.weather(dc, fields[3].toNumber(), summary["isDay"], x, height / 2, icon);
-        x += icon / 2 + gap;
-        x += drawBlock(dc, x, height, font, minTemp, minChance, stale) + gap;
-
         var middle = height / 2;
-        var arrowY = middle + dc.getFontHeight(Graphics.FONT_XTINY) * 0.4;
+        var x = icon / 2;
+        Icons.weather(dc, fields[3].toNumber(), summary["isDay"], x, middle, icon);
+        x += icon / 2 + gap;
+        dc.setColor(white, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, middle, mainFont, current, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        
+        dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(icon / 2 + (mainTempWidth / 2), height / 6, Graphics.FONT_XTINY, "Gil's", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(icon / 2 + (mainTempWidth / 2), height * 5 / 6 , Graphics.FONT_XTINY, "weather", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        
+        dc.setColor(white, Graphics.COLOR_TRANSPARENT);
+        x += dc.getTextWidthInPixels(current, mainFont) + gap * 2;
+
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(x, height * 0.2, x, height * 0.8);
+        dc.setPenWidth(1);
+        x += gap * 2;
+
+        x += drawRange(dc, x, middle, font, minTemp, maxTemp, white) + gap;
+
+        /*
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + arrow / 2, middle - 2, Graphics.FONT_XTINY, "6",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setPenWidth(2);
-        dc.drawLine(x, arrowY, x + arrow - 4, arrowY);
+        dc.drawLine(x, middle, x + arrow - 4, middle);
         dc.setPenWidth(1);
-        dc.fillPolygon([[x + arrow, arrowY], [x + arrow - 8, arrowY - 5], [x + arrow - 8, arrowY + 5]]);
-        x += arrow + gap * 2;
-
-        Icons.weather(dc, outlook["laterCondition"], outlook["laterIsDay"], x + icon / 2, middle, icon);
-        x += icon + gap;
-        drawBlock(dc, x, height, font, maxTemp, maxChance, stale);
+        dc.fillPolygon([[x + arrow, middle], [x + arrow - 7, middle - 5], [x + arrow - 7, middle + 5]]);
+        x += arrow + gap;
+        */
+        x += gap * 2;
+        drawRange(dc, x, middle, font, minChance, maxChance, blue);
     }
 
-    function blockWidth(dc as Graphics.Dc, font as Graphics.FontType, temp as String, chance as String) as Number {
-        return (dc.getTextWidthInPixels(temp, font) * 0.7 + dc.getTextWidthInPixels(chance, font)).toNumber();
+    function rangeWidth(dc as Graphics.Dc, font as Graphics.FontType, low as String, high as String) as Number {
+        return maximum(dc.getTextWidthInPixels(low, font), dc.getTextWidthInPixels(high, font)).toNumber();
     }
 
-    // Temperature aligned to the top, chance to the bottom, joined by a diagonal stroke.
-    function drawBlock(dc as Graphics.Dc, x as Numeric, height as Numeric, font as Graphics.FontType,
-        temp as String, chance as String, stale as Boolean) as Number {
-        var tempWidth = dc.getTextWidthInPixels(temp, font);
-        var chanceX = x + tempWidth * 0.7;
+    // Maximum above a divider, minimum below it, centred on the line.
+    function drawRange(dc as Graphics.Dc, x as Numeric, middle as Numeric, font as Graphics.FontType,
+        low as String, high as String, color as Number) as Number {
         var fontHeight = dc.getFontHeight(font);
-        var middle = height * 0.5;
-        dc.setColor(stale ? Graphics.COLOR_ORANGE : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, middle - fontHeight * 0.95, font, temp, Graphics.TEXT_JUSTIFY_LEFT);
+        var width = rangeWidth(dc, font, low, high);
+        var center = x + width / 2;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(center, middle - fontHeight - 1, font, high, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(center, middle + 1, font, low, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setPenWidth(2);
-        dc.drawLine(x + tempWidth * 0.1, middle + fontHeight * 0.5, chanceX + 2, middle + fontHeight * 0.05);
+        dc.drawLine(x, middle, x + width, middle);
         dc.setPenWidth(1);
-        dc.setColor(stale ? Graphics.COLOR_ORANGE : Icons.WATER, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(chanceX, middle - fontHeight * 0.05, font, chance, Graphics.TEXT_JUSTIFY_LEFT);
-        return blockWidth(dc, font, temp, chance);
+        return width;
     }
 
-    function minimum(first as Numeric, second as Numeric) as Numeric {
-        return first < second ? first : second;
+    function maximum(first as Numeric, second as Numeric) as Numeric {
+        return first > second ? first : second;
     }
 }
