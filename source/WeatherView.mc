@@ -19,10 +19,12 @@ class WeatherView extends WatchUi.View {
     private var _controller as WeatherController;
     private var _width as Number = 454;
     private var _height as Number = 454;
+    private var _satellite as Graphics.BitmapType?;
 
     function initialize(controller as WeatherController) {
         View.initialize();
         _controller = controller;
+        _satellite = WatchUi.loadResource(Rez.Drawables.Satellite) as Graphics.BitmapType;
     }
 
     function forecast() {
@@ -78,7 +80,7 @@ class WeatherView extends WatchUi.View {
     }
 
     function satelliteCenter() as Array<Float> {
-        return [_width * 0.83, _height * 0.27];
+        return [_width * 0.82, _height * 0.22];
     }
 
     function isSatelliteTap(coordinates as Array) as Boolean {
@@ -87,6 +89,10 @@ class WeatherView extends WatchUi.View {
         var dy = coordinates[1] - center[1];
         var radius = _width * 0.12;
         return dx * dx + dy * dy <= radius * radius;
+    }
+
+    function drawSatellite(dc as Graphics.Dc, x as Numeric, y as Numeric, size as Numeric) as Void {
+        dc.drawScaledBitmap(x, y, size, size, _satellite);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -127,7 +133,8 @@ class WeatherView extends WatchUi.View {
         var tiny = dc.getFontHeight(Graphics.FONT_XTINY);
         var small = dc.getFontHeight(Graphics.FONT_SMALL);
         var satellite = satelliteCenter();
-        Icons.satellite(dc, satellite[0], satellite[1], w * 0.08);
+        //Icons.satellite(dc, satellite[0], satellite[1], w * 0.08);
+        drawSatellite(dc, satellite[0], satellite[1], w * 0.12);
 
         var locationY = h * 0.065;
         var acquiring = _controller.acquiring();

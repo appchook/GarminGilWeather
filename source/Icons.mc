@@ -25,7 +25,7 @@ module Icons {
     const FREEZING = 6;
     const SNOW = 7;
     const STORM = 8;
-    const UNKNOWN = -1;
+    const UNKNOWN = -1;    
 
     // Maps Open-Meteo WMO weather codes to an icon family.
     function kind(code) as Number {
@@ -258,6 +258,7 @@ module Icons {
     }
 
     // Indicates the Start button's GPS action.
+    /*
     function satellite(dc as Graphics.Dc, x as Numeric, y as Numeric, size as Numeric) as Void {
         var angle = -Math.PI / 4;
         dc.setColor(SATELLITE, Graphics.COLOR_TRANSPARENT);
@@ -271,6 +272,8 @@ module Icons {
         dc.drawArc(x, y, size * 0.82, Graphics.ARC_COUNTER_CLOCKWISE, 20, 70);
         dc.setPenWidth(1);
     }
+    */
+    
 
     function rotated(x as Numeric, y as Numeric, size as Numeric, angle as Numeric, points as Array) as Array {
         var cos = Math.cos(angle);

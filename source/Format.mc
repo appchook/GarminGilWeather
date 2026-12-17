@@ -50,7 +50,7 @@ module Format {
     function rainAmount(mm) as String {
         var value = numeric(mm);
         if (value == null) {
-            return "--";
+            return "-.-";
         }
         if (statute(System.getDeviceSettings().distanceUnits)) {
             return (value / 25.4).format("%.2f");
